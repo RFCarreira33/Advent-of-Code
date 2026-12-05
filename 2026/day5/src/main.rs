@@ -48,13 +48,13 @@ fn apply_op(op: &str, cur: u32) -> u32 {
     }
 }
 
-fn apply_op_recursively(input: &Vec<String>, numbers: &mut Vec<bool>, max: usize) {
+fn keyboard_mash(input: &Vec<String>, numbers: &mut Vec<bool>, max: Option<usize>) {
     let mut queue = VecDeque::<(u32, usize)>::new();
     queue.push_back((0, 0));
     numbers[0] = true;
 
     while let Some((cur, iteration)) = queue.pop_front() {
-        if iteration >= max {
+        if max.is_some() && iteration >= max.unwrap() {
             return;
         }
 
@@ -78,7 +78,7 @@ fn apply_op_recursively(input: &Vec<String>, numbers: &mut Vec<bool>, max: usize
 
 fn part1(input: &Vec<String>) -> usize {
     let mut numbers: Vec<bool> = vec![false; 10000];
-    apply_op_recursively(input, &mut numbers, 3);
+    keyboard_mash(input, &mut numbers, Some(3));
     numbers
         .iter()
         .enumerate()
@@ -89,7 +89,7 @@ fn part1(input: &Vec<String>) -> usize {
 
 fn part2(input: &Vec<String>) -> usize {
     let mut numbers: Vec<bool> = vec![false; 10000];
-    apply_op_recursively(input, &mut numbers, input.len() * 2 + 3);
+    keyboard_mash(input, &mut numbers, None);
     numbers
         .iter()
         .enumerate()
