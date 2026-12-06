@@ -44,7 +44,7 @@ fn part1(input: &HashMap<i32, HashSet<i32>>) -> i32 {
         .unwrap()
 }
 
-fn part2(input: &HashMap<i32, HashSet<i32>>) -> i32 {
+fn part2(input: &HashMap<i32, HashSet<i32>>) -> (i32, i32) {
     let side_len = input.len().isqrt() as i32;
     let positions = prepare_position_map(input, side_len);
 
@@ -68,12 +68,11 @@ fn part2(input: &HashMap<i32, HashSet<i32>>) -> i32 {
         if matches {
             let (x, y) = positions.get(&2026).unwrap();
             let (x, y) = transform(*x, *y, t);
-            println!("2026 at {}, {}", x + dx, y + dy);
-            break;
+            return (x + dx, y + dy);
         }
     }
 
-    0
+    panic!("upsssss")
 }
 
 fn prepare_position_map(
@@ -86,30 +85,30 @@ fn prepare_position_map(
         .map(|(k, _)| *k)
         .collect::<Vec<i32>>();
 
-    let corner_1_offsets = bfs(corners[0], &input);
-    let next_corners: Vec<i32> = corner_1_offsets
+    let distances_1 = bfs(corners[0], &input);
+    let next_corner = *corners
         .iter()
-        .filter(|(id, depth)| **depth == side_len - 1 && corners.contains(&id))
-        .map(|(id, _)| *id)
-        .collect();
+        .find(|&&id| distances_1[&id] == side_len - 1)
+        .unwrap();
 
-    let oposite_corner_offsets = bfs(next_corners[0], &input);
-    let mut positions: HashMap<i32, (i32, i32)> = HashMap::new();
+    let distances_2 = bfs(next_corner, &input);
 
-    input.keys().into_iter().for_each(|id| {
-        let offset_1 = corner_1_offsets.get(&id).unwrap();
-        let offset_2 = oposite_corner_offsets.get(&id).unwrap();
+    input
+        .keys()
+        .into_iter()
+        .map(|id| {
+            let offset_1 = distances_1[&id];
+            let offset_2 = distances_2[&id];
 
-        positions.insert(
-            *id,
             (
-                (offset_1 - offset_2 + side_len - 1) / 2,
-                (offset_1 + offset_2 - side_len + 1) / 2,
-            ),
-        );
-    });
-
-    positions
+                *id,
+                (
+                    (offset_1 - offset_2 + side_len - 1) / 2,
+                    (offset_1 + offset_2 - side_len + 1) / 2,
+                ),
+            )
+        })
+        .collect()
 }
 
 fn transform(a: i32, b: i32, t: usize) -> (i32, i32) {
@@ -131,12 +130,14 @@ fn bfs(start: i32, input: &HashMap<i32, HashSet<i32>>) -> HashMap<i32, i32> {
     let mut queue: VecDeque<i32> = VecDeque::from([start]);
 
     while let Some(id) = queue.pop_back() {
+        let depth = explored[&id];
+
         input.get(&id).unwrap().iter().for_each(|v| {
             if explored.contains_key(&v) {
                 return;
             }
 
-            explored.insert(v.clone(), explored.get(&id).unwrap() + 1);
+            explored.insert(*v, depth + 1);
             queue.push_front(*v);
         });
     }
@@ -155,10 +156,10 @@ fn main() {
     let now = Instant::now();
     match args[1].as_str() {
         "1" => {
-            println!("Part 1: {}", part1(&input));
+            println!("Part 1: {:?}", part1(&input));
         }
         "2" => {
-            println!("Part 2: {}", part2(&input));
+            println!("Part 2: {:?}", part2(&input));
         }
         _ => println!("Invalid argument. Please use 1 or 2"),
     }
